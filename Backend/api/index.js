@@ -14,24 +14,42 @@ async function ensureDatabaseConnection() {
   return connectionPromise;
 }
 
+function runExpress(req, res) {
+  return new Promise((resolve) => {
+    res.once('finish', resolve);
+    res.once('close', resolve);
+    app(req, res);
+  });
+}
+
 module.exports = async (req, res) => {
-  // Always allow CORS preflight and health check without blocking on DB
-  if (req.method === 'OPTIONS' || req.url === '/api/health') {
-    return app(req, res);
+  const origin = req.headers.origin || '*';
+  res.setHeader('Access-Control-Allow-Origin', origin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    return res.end();
+  }
+
+  if (req.url === '/api/health' || req.url === '/') {
+    return runExpress(req, res);
   }
 
   try {
     await ensureDatabaseConnection();
-    return app(req, res);
   } catch (err) {
     console.error('Serverless DB connection error:', err.message);
-    res.setHeader('Access-Control-Allow-Origin', req.headers.origin || '*');
+    res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
-    return res.status(500).end(
+    return res.end(
       JSON.stringify({
         success: false,
         message: `Database connection failed: ${err.message}`
       })
     );
   }
+
+  return runExpress(req, res);
 };
