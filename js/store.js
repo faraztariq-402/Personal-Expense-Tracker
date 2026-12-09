@@ -1,0 +1,333 @@
+/**
+ * ==============================================================================
+ * PERSONAL EXPENSE TRACKER - API CLIENT & SESSION STORE (js/store.js)
+ * ==============================================================================
+ * Connects the frontend to the Node.js + Express + MongoDB backend APIs.
+ * ==============================================================================
+ */
+
+const API_BASE_URL = 'http://localhost:5001/api';
+
+const STORAGE_KEYS = {
+  TOKEN: 'pet_token',
+  CURRENT_USER: 'pet_current_user',
+  SETTINGS: 'pet_settings'
+};
+
+class ApiStore {
+  getToken() {
+    return localStorage.getItem(STORAGE_KEYS.TOKEN) || null;
+  }
+
+  setToken(token) {
+    if (token) {
+      localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    }
+  }
+
+  getCurrentUser() {
+    const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    try {
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  setCurrentUser(user) {
+    if (user) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      if (user.currency) {
+        this.saveSettings({ ...this.getSettings(), currency: user.currency });
+      }
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    }
+  }
+
+  clearSession() {
+    this.setToken(null);
+    this.setCurrentUser(null);
+  }
+
+  logout() {
+    this.clearSession();
+    window.location.href = 'login.html';
+  }
+
+  async request(endpoint, { method = 'GET', body = null, auth = true } = {}) {
+    const headers = {};
+    if (body !== null) {
+      headers['Content-Type'] = 'application/json';
+    }
+    if (auth) {
+      const token = this.getToken();
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
+    let response;
+    try {
+      response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method,
+        headers,
+        body: body !== null ? JSON.stringify(body) : undefined
+      });
+    } catch {
+      throw new Error('Cannot connect to server. Make sure Backend is running on http://localhost:5001');
+    }
+
+    const payload = await response.json().catch(() => ({}));
+
+    if (response.status === 401 && auth) {
+      this.clearSession();
+      const path = window.location.pathname.toLowerCase();
+      if (!path.endsWith('login.html') && !path.endsWith('register.html') && !path.endsWith('index.html')) {
+        window.location.href = 'login.html';
+      }
+    }
+
+    if (!response.ok || payload.success === false) {
+      throw new Error(payload.message || `Request failed (${response.status})`);
+    }
+
+    return payload;
+  }
+
+  // --------------------------------------------------------------------------
+  // AUTHENTICATION & PROFILE
+  // --------------------------------------------------------------------------
+  async login(email, password) {
+    const res = await this.request('/auth/login', {
+      method: 'POST',
+      auth: false,
+      body: { email, password }
+    });
+    this.setToken(res.data.token);
+    this.setCurrentUser(res.data.user);
+    return res.data;
+  }
+
+  async register(name, email, password) {
+    const res = await this.request('/auth/register', {
+      method: 'POST',
+      auth: false,
+      body: { name, email, password }
+    });
+    this.setToken(res.data.token);
+    this.setCurrentUser(res.data.user);
+    return res.data;
+  }
+
+  async fetchCurrentUser() {
+    const res = await this.request('/auth/me');
+    this.setCurrentUser(res.data.user);
+    return res.data.user;
+  }
+
+  async updateProfile({ name, email, currency }) {
+    const res = await this.request('/users/me', {
+      method: 'PUT',
+      body: { name, email, currency }
+    });
+    this.setCurrentUser(res.data.user);
+    return res.data.user;
+  }
+
+  async changePassword({ currentPassword, newPassword }) {
+    return this.request('/users/me/password', {
+      method: 'PUT',
+      body: { currentPassword, newPassword }
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // TRANSACTIONS
+  // --------------------------------------------------------------------------
+  async getTransactions(params = {}) {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') {
+        query.set(k, v);
+      }
+    });
+    const qs = query.toString() ? `?${query.toString()}` : '';
+    const res = await this.request(`/transactions${qs}`);
+    return res.data.transactions || [];
+  }
+
+  async getFinancialSummary(month = '') {
+    const qs = month ? `?month=${encodeURIComponent(month)}` : '';
+    const res = await this.request(`/transactions/summary${qs}`);
+    return res.data;
+  }
+
+  async addTransaction(txn) {
+    const res = await this.request('/transactions', {
+      method: 'POST',
+      body: txn
+    });
+    return res.data;
+  }
+
+  async updateTransaction(id, updated) {
+    const res = await this.request(`/transactions/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: updated
+    });
+    return res.data;
+  }
+
+  async deleteTransaction(id) {
+    return this.request(`/transactions/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // CATEGORIES
+  // --------------------------------------------------------------------------
+  async getCategories(type = '') {
+    const qs = type ? `?type=${encodeURIComponent(type)}` : '';
+    const res = await this.request(`/categories${qs}`);
+    return res.data || [];
+  }
+
+  async addCategory(category) {
+    const res = await this.request('/categories', {
+      method: 'POST',
+      body: category
+    });
+    return res.data;
+  }
+
+  async updateCategory(id, updated) {
+    const res = await this.request(`/categories/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: updated
+    });
+    return res.data;
+  }
+
+  async deleteCategory(id) {
+    return this.request(`/categories/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // BUDGETS
+  // --------------------------------------------------------------------------
+  async getBudgetAnalysis(month = '') {
+    const qs = month ? `?month=${encodeURIComponent(month)}` : '';
+    const res = await this.request(`/budgets${qs}`);
+    return res.data;
+  }
+
+  async saveBudget(category, amount, month = '') {
+    const payload = { category, amount: parseFloat(amount) };
+    if (month) payload.month = month;
+    const res = await this.request('/budgets', {
+      method: 'POST',
+      body: payload
+    });
+    return res.data;
+  }
+
+  async deleteBudget(id) {
+    return this.request(`/budgets/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  // --------------------------------------------------------------------------
+  // REPORTS
+  // --------------------------------------------------------------------------
+  async getReports(month = '') {
+    const qs = month ? `?month=${encodeURIComponent(month)}` : '';
+    const res = await this.request(`/reports${qs}`);
+    return res.data;
+  }
+
+  // --------------------------------------------------------------------------
+  // ADMIN
+  // --------------------------------------------------------------------------
+  async getAdminOverview() {
+    const res = await this.request('/admin/overview');
+    return res.data;
+  }
+
+  async getAdminTransactions(userId = 'all') {
+    const qs = userId ? `?userId=${encodeURIComponent(userId)}` : '';
+    const res = await this.request(`/admin/transactions${qs}`);
+    return res.data || [];
+  }
+
+  async deleteAdminTransaction(id) {
+    return this.request(`/admin/transactions/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async getAdminUsers() {
+    const res = await this.request('/admin/users');
+    return res.data || [];
+  }
+
+  async createAdminUser(user) {
+    const res = await this.request('/admin/users', {
+      method: 'POST',
+      body: user
+    });
+    return res.data;
+  }
+
+  async updateAdminUserRole(id, role) {
+    const res = await this.request(`/admin/users/${encodeURIComponent(id)}/role`, {
+      method: 'PATCH',
+      body: { role }
+    });
+    return res.data;
+  }
+
+  async deleteAdminUser(id) {
+    return this.request(`/admin/users/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  async getAdminCategories() {
+    const res = await this.request('/admin/categories');
+    return res.data || [];
+  }
+
+  // --------------------------------------------------------------------------
+  // SETTINGS & FORMATTING HELPERS
+  // --------------------------------------------------------------------------
+  getSettings() {
+    const raw = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+    try {
+      return raw ? JSON.parse(raw) : { currency: '$', dateFormat: 'YYYY-MM-DD' };
+    } catch {
+      return { currency: '$', dateFormat: 'YYYY-MM-DD' };
+    }
+  }
+
+  saveSettings(settings) {
+    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+  }
+
+  formatCurrency(amount) {
+    const user = this.getCurrentUser();
+    const symbol = (user && user.currency) || this.getSettings().currency || '$';
+    return `${symbol}${Number(amount || 0).toLocaleString(undefined, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    })}`;
+  }
+}
+
+window.store = new ApiStore();
