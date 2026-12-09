@@ -84,8 +84,9 @@ class ApiStore {
 
     if (response.status === 401 && auth) {
       this.clearSession();
-      const path = window.location.pathname.toLowerCase();
-      if (!path.endsWith('login.html') && !path.endsWith('register.html') && !path.endsWith('index.html')) {
+      const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+      const isPublic = ['/login.html', '/login', '/register.html', '/register', '/index.html', '/index', ''].some((p) => path.endsWith(p));
+      if (!isPublic) {
         window.location.href = 'login.html';
       }
     }

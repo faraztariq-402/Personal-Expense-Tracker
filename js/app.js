@@ -27,9 +27,9 @@ document.addEventListener('DOMContentLoaded', () => {
 // 1. AUTHENTICATION & ACCESS CONTROL FLOW
 // ------------------------------------------------------------------------------
 function checkPageAuth() {
-  const currentPath = window.location.pathname.toLowerCase();
-  const publicPages = ['index.html', 'login.html', 'register.html', ''];
-  const isPublic = publicPages.some((page) => currentPath.endsWith(page) || currentPath === '/');
+  const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
+  const publicPages = ['/index.html', '/index', '/login.html', '/login', '/register.html', '/register', ''];
+  const isPublic = publicPages.some((page) => currentPath === page || currentPath.endsWith(page));
 
   const token = window.store ? window.store.getToken() : null;
   const currentUser = window.store ? window.store.getCurrentUser() : null;
@@ -39,8 +39,9 @@ function checkPageAuth() {
     return;
   }
 
-  // Enforce admin-only access on admin.html
-  if (currentPath.endsWith('admin.html') && currentUser && currentUser.role !== 'admin') {
+  // Enforce admin-only access on admin.html / /admin
+  const isAdminPage = currentPath.endsWith('/admin.html') || currentPath.endsWith('/admin');
+  if (isAdminPage && currentUser && currentUser.role !== 'admin') {
     showToast('Access denied: Admin privileges required.', 'error');
     setTimeout(() => {
       window.location.href = 'dashboard.html';
