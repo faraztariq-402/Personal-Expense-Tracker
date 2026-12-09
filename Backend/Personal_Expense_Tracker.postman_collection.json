@@ -6,7 +6,7 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5001/api" },
+    { "key": "baseUrl", "value": "https://personal-expense-tracker-liard-nine.vercel.app/api" },
     { "key": "token", "value": "" },
     { "key": "categoryId", "value": "" },
     { "key": "transactionId", "value": "" },

@@ -6,7 +6,7 @@
  * ==============================================================================
  */
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = 'https://personal-expense-tracker-liard-nine.vercel.app/api';
 
 const STORAGE_KEYS = {
   TOKEN: 'pet_token',
@@ -77,7 +77,7 @@ class ApiStore {
         body: body !== null ? JSON.stringify(body) : undefined
       });
     } catch {
-      throw new Error('Cannot connect to server. Make sure Backend is running on http://localhost:5001');
+      throw new Error('Cannot connect to server. Please check your internet connection or API URL.');
     }
 
     const payload = await response.json().catch(() => ({}));
