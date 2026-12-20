@@ -15,6 +15,24 @@ async function findOwnedCategory(id, userId) {
   return category;
 }
 
+const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
+
+function sanitizeIcon(value) {
+  const icon = String(value || '🏷️').trim();
+  if (!icon || icon.length > 16 || /[<>]/.test(icon)) {
+    throw new AppError('Invalid category icon', 400);
+  }
+  return icon;
+}
+
+function sanitizeColor(value) {
+  const color = String(value || '#4f46e5').trim();
+  if (!HEX_COLOR_REGEX.test(color)) {
+    throw new AppError('Category color must be a valid hex code (e.g. #4f46e5)', 400);
+  }
+  return color;
+}
+
 const getCategories = asyncHandler(async (req, res) => {
   const filter = { userId: req.user._id };
   if (req.query.type && ['expense', 'income'].includes(req.query.type)) {
@@ -25,14 +43,21 @@ const getCategories = asyncHandler(async (req, res) => {
     Category.find(filter).sort({ createdAt: 1 }),
     Transaction.aggregate([
       { $match: { userId: req.user._id } },
-      { $group: { _id: { $toLower: '$category' }, count: { $sum: 1 } } }
+      {
+        $group: {
+          _id: { name: { $toLower: '$category' }, type: '$type' },
+          count: { $sum: 1 }
+        }
+      }
     ])
   ]);
 
-  const usageMap = new Map(usageStats.map((item) => [item._id, item.count]));
+  const usageMap = new Map(
+    usageStats.map((item) => [`${item._id.type}:${item._id.name}`, item.count])
+  );
   const result = categories.map((cat) => ({
     ...cat.toJSON(),
-    usageCount: usageMap.get(cat.name.toLowerCase()) || 0
+    usageCount: usageMap.get(`${cat.type}:${cat.name.toLowerCase()}`) || 0
   }));
 
   return sendSuccess(res, {
@@ -44,8 +69,8 @@ const getCategories = asyncHandler(async (req, res) => {
 const createCategory = asyncHandler(async (req, res) => {
   const name = (req.body.name || '').trim();
   const type = req.body.type;
-  const icon = req.body.icon || '🏷️';
-  const color = req.body.color || '#4f46e5';
+  const icon = sanitizeIcon(req.body.icon);
+  const color = sanitizeColor(req.body.color);
 
   if (!name) {
     throw new AppError('Please enter category name', 400);
@@ -72,6 +97,7 @@ const createCategory = asyncHandler(async (req, res) => {
 const updateCategory = asyncHandler(async (req, res) => {
   const category = await findOwnedCategory(req.params.id, req.user._id);
   const previousName = category.name;
+  const previousType = category.type;
 
   if (req.body.name !== undefined) {
     const trimmed = String(req.body.name).trim();
@@ -84,23 +110,28 @@ const updateCategory = asyncHandler(async (req, res) => {
     }
     category.type = req.body.type;
   }
-  if (req.body.icon !== undefined) category.icon = req.body.icon;
-  if (req.body.color !== undefined) category.color = req.body.color;
+  if (req.body.icon !== undefined) category.icon = sanitizeIcon(req.body.icon);
+  if (req.body.color !== undefined) category.color = sanitizeColor(req.body.color);
 
   await category.save();
 
   // Keep existing transactions and budgets aligned when a category is renamed.
   if (previousName !== category.name) {
-    await Promise.all([
+    const updates = [
       Transaction.updateMany(
-        { userId: req.user._id, category: previousName },
-        { $set: { category: category.name } }
-      ),
-      Budget.updateMany(
-        { userId: req.user._id, category: previousName },
+        { userId: req.user._id, category: previousName, type: previousType },
         { $set: { category: category.name } }
       )
-    ]);
+    ];
+    if (previousType === 'expense') {
+      updates.push(
+        Budget.updateMany(
+          { userId: req.user._id, category: previousName },
+          { $set: { category: category.name } }
+        )
+      );
+    }
+    await Promise.all(updates);
   }
 
   return sendSuccess(res, {

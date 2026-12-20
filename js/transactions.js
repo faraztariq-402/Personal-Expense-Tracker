@@ -53,7 +53,7 @@ async function initCategoryFilterOptions() {
   try {
     const categories = await window.store.getCategories();
     catSelect.innerHTML = `<option value="">All Categories</option>` +
-      categories.map((c) => `<option value="${escapeHTML(c.name)}">${c.icon || ''} ${escapeHTML(c.name)}</option>`).join('');
+      categories.map((c) => `<option value="${escapeHTML(c.name)}">${escapeHTML(c.icon || '')} ${escapeHTML(c.name)}</option>`).join('');
   } catch (err) {
     showToast(err.message || 'Could not load categories', 'error');
   }
@@ -145,6 +145,15 @@ window.deleteTxn = async function(id) {
   }
 };
 
+function csvCell(value) {
+  let str = String(value ?? '');
+  // Neutralize spreadsheet formula injection (=, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 function exportToCSV() {
   if (userTransactions.length === 0) {
     showToast('No transaction data to export!', 'error');
@@ -153,24 +162,25 @@ function exportToCSV() {
 
   const csvHeaders = ['Transaction ID', 'Date', 'Type', 'Category', 'Amount', 'Description'];
   const csvRows = userTransactions.map((t) => [
-    `"${t.id}"`,
-    `"${t.date}"`,
-    `"${t.type}"`,
-    `"${(t.category || '').replace(/"/g, '""')}"`,
-    `"${t.amount}"`,
-    `"${(t.description || '').replace(/"/g, '""')}"`
+    csvCell(t.id),
+    csvCell(t.date),
+    csvCell(t.type),
+    csvCell(t.category || ''),
+    csvCell(t.amount),
+    csvCell(t.description || '')
   ]);
 
-  const csvString = 'data:text/csv;charset=utf-8,' +
-    [csvHeaders.join(','), ...csvRows.map((r) => r.join(','))].join('\n');
+  const csvContent = [csvHeaders.join(','), ...csvRows.map((r) => r.join(','))].join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const objectUrl = URL.createObjectURL(blob);
 
-  const encodedUri = encodeURI(csvString);
   const downloadLink = document.createElement('a');
-  downloadLink.setAttribute('href', encodedUri);
+  downloadLink.setAttribute('href', objectUrl);
   downloadLink.setAttribute('download', `Expense_Report_${new Date().toISOString().split('T')[0]}.csv`);
   document.body.appendChild(downloadLink);
   downloadLink.click();
   downloadLink.remove();
+  URL.revokeObjectURL(objectUrl);
 
   showToast('Downloaded transactions CSV report!', 'success');
 }

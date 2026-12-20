@@ -96,11 +96,13 @@ function initAdminUserFilter(users) {
   const select = document.getElementById('adminUserFilter');
   if (!select) return;
 
-  const standardUsers = users.filter((u) => u.role !== 'admin');
   const currentVal = select.value;
 
   select.innerHTML = `<option value="all">👥 All Users (Combined)</option>` +
-    standardUsers.map((u) => `<option value="${u.id}">👤 ${escapeHTML(u.name)} (${escapeHTML(u.email)})</option>`).join('');
+    users.map((u) => {
+      const prefix = u.role === 'admin' ? '🛡️' : '👤';
+      return `<option value="${escapeHTML(u.id)}">${prefix} ${escapeHTML(u.name)} (${escapeHTML(u.email)})</option>`;
+    }).join('');
 
   if (currentVal && Array.from(select.options).some((o) => o.value === currentVal)) {
     select.value = currentVal;
@@ -197,26 +199,30 @@ async function renderAdminCategories() {
   try {
     const categories = await window.store.getAdminCategories();
 
-    tbody.innerHTML = categories.map((c) => `
+    tbody.innerHTML = categories.map((c) => {
+      const safeColor = sanitizeHexColor(c.color);
+      const safeIcon = escapeHTML(c.icon || '🏷️');
+      return `
       <tr>
-        <td style="font-weight:600;">${c.icon || ''} ${escapeHTML(c.name)}</td>
+        <td style="font-weight:600;">${safeIcon} ${escapeHTML(c.name)}</td>
         <td>
           <span class="badge ${c.type === 'expense' ? 'badge-expense' : 'badge-income'}">
             ${escapeHTML(c.type.toUpperCase())}
           </span>
         </td>
-        <td style="font-size:1.2rem;">${c.icon || '🏷️'}</td>
+        <td style="font-size:1.2rem;">${safeIcon}</td>
         <td>
           <div style="display:flex; align-items:center; gap:0.5rem;">
-            <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:${escapeHTML(c.color)};"></span>
-            <code>${escapeHTML(c.color)}</code>
+            <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:${safeColor};"></span>
+            <code>${escapeHTML(safeColor)}</code>
           </div>
         </td>
         <td style="text-align:right;">
-          <a href="categories.html" class="btn btn-secondary btn-sm">Edit in Manager</a>
+          <a href="categories.html" class="btn btn-secondary btn-sm">Manage Yours</a>
         </td>
       </tr>
-    `).join('');
+    `;
+    }).join('');
   } catch (err) {
     showToast(err.message || 'Failed to load system categories', 'error');
   }

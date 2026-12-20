@@ -99,7 +99,7 @@
         </div>
 
         <!-- 2 Column Layout (Matches Figure 2: Wireframe 10) -->
-        <div style="display:grid; grid-template-columns:1fr 2fr; gap:1.5rem;">
+        <div class="two-col-grid" style="display:grid; grid-template-columns:1fr 2fr; gap:1.5rem;">
           
           <!-- Left Column: User Card & Sub-navigation -->
           <div class="card" style="text-align:center; height:fit-content;">
@@ -118,11 +118,11 @@
               <a href="#passwordSection" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
                 🔒 Change Password
               </a>
-              <a href="#preferencesSection" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
-                ⚙️ Display Preferences
+              <a href="#profCurrency" class="btn btn-secondary btn-sm" style="justify-content:flex-start;">
+                ⚙️ Currency Preferences
               </a>
               <button id="btnResetAllData" class="btn btn-outline-primary btn-sm" style="margin-top:0.75rem; justify-content:center;">
-                🔄 Reset Demo Data
+                🔄 Refresh Account Data
               </button>
             </div>
           </div>
@@ -236,9 +236,19 @@
         }
 
         try {
-          await window.store.updateProfile({ name: newName, email: newEmail, currency: newCurrency });
+          const updatedUser = await window.store.updateProfile({ name: newName, email: newEmail, currency: newCurrency });
+          document.getElementById('profileCardName').textContent = updatedUser.name || newName;
+          document.getElementById('profileCardEmail').textContent = updatedUser.email || newEmail;
+          const initials = (updatedUser.name || newName)
+            .split(' ')
+            .filter(Boolean)
+            .map((n) => n[0])
+            .join('')
+            .substring(0, 2)
+            .toUpperCase();
+          document.getElementById('profileAvatarBig').textContent = initials;
+          if (typeof initHeaderProfile === 'function') initHeaderProfile();
           showToast('Profile and currency preferences updated!', 'success');
-          setTimeout(() => location.reload(), 500);
         } catch (err) {
           showToast(err.message || 'Could not update profile', 'error');
         }

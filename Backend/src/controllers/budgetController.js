@@ -76,7 +76,11 @@ const saveBudget = asyncHandler(async (req, res) => {
     throw new AppError('Invalid month format. Expected YYYY-MM', 400);
   }
 
-  const matchedCat = await Category.findOne({ userId: req.user._id, name: category });
+  const matchedCat = await Category.findOne({
+    userId: req.user._id,
+    name: category,
+    type: 'expense'
+  });
 
   const budget = await Budget.findOneAndUpdate(
     { userId: req.user._id, category, month },

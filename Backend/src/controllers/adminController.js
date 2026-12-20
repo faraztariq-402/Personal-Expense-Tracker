@@ -129,18 +129,23 @@ const updateUserRole = asyncHandler(async (req, res) => {
     throw new AppError('Role must be user or admin', 400);
   }
 
-  const user = await User.findByIdAndUpdate(
-    req.params.id,
-    { $set: { role } },
-    { new: true }
-  );
-  if (!user) {
+  const targetUser = await User.findById(req.params.id);
+  if (!targetUser) {
     throw new AppError('User not found', 404);
   }
+  if (targetUser.role === 'admin' && role !== 'admin') {
+    const adminCount = await User.countDocuments({ role: 'admin' });
+    if (adminCount <= 1) {
+      throw new AppError('Cannot demote the last remaining administrator', 400);
+    }
+  }
+
+  targetUser.role = role;
+  await targetUser.save();
 
   return sendSuccess(res, {
-    message: `Updated ${user.name}'s role to ${user.role}`,
-    data: user.toJSON()
+    message: `Updated ${targetUser.name}'s role to ${targetUser.role}`,
+    data: targetUser.toJSON()
   });
 });
 
@@ -152,10 +157,18 @@ const deleteAdminUser = asyncHandler(async (req, res) => {
     throw new AppError('You cannot delete your own active session account', 400);
   }
 
-  const user = await User.findByIdAndDelete(req.params.id);
-  if (!user) {
+  const existingUser = await User.findById(req.params.id);
+  if (!existingUser) {
     throw new AppError('User not found', 404);
   }
+  if (existingUser.role === 'admin') {
+    const adminCount = await User.countDocuments({ role: 'admin' });
+    if (adminCount <= 1) {
+      throw new AppError('Cannot delete the last remaining administrator', 400);
+    }
+  }
+
+  const user = await User.findByIdAndDelete(req.params.id);
 
   // Cascade delete all records owned by the deleted user.
   await Promise.all([
@@ -171,6 +184,7 @@ const deleteAdminUser = asyncHandler(async (req, res) => {
 
 const getAdminCategories = asyncHandler(async (_req, res) => {
   const categories = await Category.aggregate([
+    { $sort: { createdAt: 1 } },
     {
       $group: {
         _id: { name: '$name', type: '$type' },

@@ -28,8 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
 // ------------------------------------------------------------------------------
 function checkPageAuth() {
   const currentPath = window.location.pathname.toLowerCase().replace(/\/+$/, '');
-  const publicPages = ['/index.html', '/index', '/login.html', '/login', '/register.html', '/register', ''];
-  const isPublic = publicPages.some((page) => currentPath === page || currentPath.endsWith(page));
+  const publicPages = ['/index.html', '/index', '/login.html', '/login', '/register.html', '/register'];
+  const isPublic =
+    currentPath === '' ||
+    currentPath === '/' ||
+    publicPages.some((page) => currentPath === page || currentPath.endsWith(page));
 
   const token = window.store ? window.store.getToken() : null;
   const currentUser = window.store ? window.store.getCurrentUser() : null;
@@ -96,12 +99,19 @@ function initHeaderProfile() {
   if (avatarEl) {
     const initials = (user.name || 'U')
       .split(' ')
+      .filter(Boolean)
       .map((part) => part[0])
       .join('')
       .substring(0, 2)
       .toUpperCase();
     avatarEl.textContent = initials;
   }
+
+  const currencyLabels = document.querySelectorAll('.currency-symbol-label');
+  const activeCurrency = (user.currency || '$').trim();
+  currencyLabels.forEach((el) => {
+    el.textContent = activeCurrency;
+  });
 }
 
 // ------------------------------------------------------------------------------
@@ -170,7 +180,7 @@ function populateModalCategoryOptions(type, selectedCategory = '') {
   const optionsSource = filtered.length > 0 ? filtered : cachedModalCategories;
 
   categoryInput.innerHTML = optionsSource
-    .map((c) => `<option value="${escapeHTML(c.name)}">${c.icon || ''} ${escapeHTML(c.name)}</option>`)
+    .map((c) => `<option value="${escapeHTML(c.name)}">${escapeHTML(c.icon || '')} ${escapeHTML(c.name)}</option>`)
     .join('');
 
   if (selectedCategory) {
@@ -327,9 +337,18 @@ function escapeHTML(str) {
   ));
 }
 
+function sanitizeHexColor(color, fallback = '#4f46e5') {
+  return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color.trim())
+    ? color.trim()
+    : fallback;
+}
+
 function formatDate(dateString) {
   if (!dateString) return '';
-  const dateObj = new Date(dateString);
+  const match = String(dateString).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const dateObj = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(dateString);
   if (Number.isNaN(dateObj.getTime())) return dateString;
   return dateObj.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }

@@ -179,7 +179,8 @@
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const { user } = await window.store.login(emailVal, passVal);
+        const rememberMe = Boolean(document.getElementById('rememberMe')?.checked);
+        const { user } = await window.store.login(emailVal, passVal, rememberMe);
         showToast(`Welcome back, ${user.name}!`, 'success');
         setTimeout(() => {
           window.location.href = user.role === 'admin' ? 'admin.html' : 'dashboard.html';

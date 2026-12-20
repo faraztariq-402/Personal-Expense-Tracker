@@ -105,7 +105,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.75rem; flex-wrap:wrap; gap:1rem;">
           <div>
             <h2 class="text-2xl font-bold" id="greetingUser">Welcome Back, Amna! 👋</h2>
-            <p class="text-muted text-sm">Here is your financial activity and spending overview for April 2025.</p>
+            <p class="text-muted text-sm">Here is your live financial activity and spending overview.</p>
           </div>
           <div style="display:flex; gap:0.5rem;">
             <button id="btnSeedDemo" class="btn btn-secondary btn-sm" title="Reset sample data if you delete anything">
@@ -267,7 +267,7 @@
         </div>
 
         <div class="form-group">
-          <label for="txnAmount" class="form-label">Amount ($)</label>
+          <label for="txnAmount" class="form-label">Amount (<span class="currency-symbol-label">$</span>)</label>
           <input type="number" id="txnAmount" step="0.01" min="0.01" class="form-control" placeholder="0.00" required>
         </div>
 

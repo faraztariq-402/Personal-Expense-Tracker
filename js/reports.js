@@ -101,7 +101,8 @@ function renderCategoryDoughnut(breakdown, totalExpense) {
     categoryChartInstance.destroy();
   }
 
-  if (labels.length === 0) {
+  const hasExpenses = labels.length > 0;
+  if (!hasExpenses) {
     labels.push('No Expenses');
     data.push(1);
     colors.splice(0, colors.length, '#94a3b8');
@@ -137,6 +138,7 @@ function renderCategoryDoughnut(breakdown, totalExpense) {
           tooltip: {
             callbacks: {
               label(item) {
+                if (!hasExpenses) return ' No expenses recorded';
                 const val = item.raw;
                 const pct = totalExpense > 0 ? ((val / totalExpense) * 100).toFixed(1) : 0;
                 return ` ${item.label}: ${window.store.formatCurrency(val)} (${pct}%)`;
@@ -162,6 +164,8 @@ function renderCashflowBar(income, expense) {
   const textColor = isDark ? '#94a3b8' : '#64748b';
   const gridColor = isDark ? '#1e293b' : '#f1f5f9';
 
+  const netBalance = income - expense;
+
   if (typeof Chart !== 'undefined') {
     cashflowChartInstance = new Chart(ctx, {
       type: 'bar',
@@ -169,8 +173,8 @@ function renderCashflowBar(income, expense) {
         labels: ['Total Income', 'Total Expenses', 'Net Balance'],
         datasets: [{
           label: 'Amount',
-          data: [income, expense, Math.max(0, income - expense)],
-          backgroundColor: ['#10b981', '#f43f5e', '#4f46e5'],
+          data: [income, expense, netBalance],
+          backgroundColor: ['#10b981', '#f43f5e', netBalance >= 0 ? '#4f46e5' : '#f59e0b'],
           borderRadius: 8,
           borderSkipped: false
         }]

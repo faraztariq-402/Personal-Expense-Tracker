@@ -87,7 +87,8 @@ async function renderCategories() {
     const usageCount = cat.usageCount || 0;
     const isExpense = cat.type === 'expense';
     const badgeClass = isExpense ? 'badge-expense' : 'badge-income';
-    const accentColor = cat.color || '#4f46e5';
+    const accentColor = sanitizeHexColor(cat.color);
+    const safeId = escapeHTML(cat.id);
 
     return `
       <div class="category-card">
@@ -95,7 +96,7 @@ async function renderCategories() {
 
         <div style="display:flex; align-items:center; gap:1rem;">
           <div class="category-icon-bubble" style="background:var(--bg-card-subtle); border: 2px solid ${accentColor};">
-            ${cat.icon || '🏷️'}
+            ${escapeHTML(cat.icon || '🏷️')}
           </div>
 
           <div>
@@ -112,10 +113,10 @@ async function renderCategories() {
         </div>
 
         <div style="display:flex; gap:0.4rem;">
-          <button class="btn btn-secondary btn-sm" onclick="editCategory('${cat.id}')" title="Edit Category">
+          <button class="btn btn-secondary btn-sm" onclick="editCategory('${safeId}')" title="Edit Category">
             ✏️
           </button>
-          <button class="btn btn-danger btn-sm" onclick="deleteCategory('${cat.id}')" title="Delete Category">
+          <button class="btn btn-danger btn-sm" onclick="deleteCategory('${safeId}')" title="Delete Category">
             🗑️
           </button>
         </div>

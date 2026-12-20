@@ -180,6 +180,12 @@
         confirmPassGroup.classList.remove('has-error');
       }
 
+      const termsChecked = Boolean(document.getElementById('termsCheck')?.checked);
+      if (!termsChecked) {
+        showToast('Please agree to the Terms of Service & Privacy Policy.', 'error');
+        isValid = false;
+      }
+
       if (!isValid) return;
 
       const submitBtn = form.querySelector('button[type="submit"]');

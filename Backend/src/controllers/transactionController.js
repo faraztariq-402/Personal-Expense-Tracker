@@ -123,7 +123,7 @@ const createTransaction = asyncHandler(async (req, res) => {
     throw new AppError('Please select a valid date (YYYY-MM-DD)', 400);
   }
 
-  const matchedCat = await Category.findOne({ userId: req.user._id, name: category });
+  const matchedCat = await Category.findOne({ userId: req.user._id, name: category, type });
 
   const txn = await Transaction.create({
     userId: req.user._id,
@@ -155,7 +155,13 @@ const updateTransaction = asyncHandler(async (req, res) => {
     const trimmedCat = String(req.body.category).trim();
     if (!trimmedCat) throw new AppError('Category cannot be empty', 400);
     txn.category = trimmedCat;
-    const matchedCat = await Category.findOne({ userId: req.user._id, name: trimmedCat });
+  }
+  if (req.body.category !== undefined || req.body.type !== undefined) {
+    const matchedCat = await Category.findOne({
+      userId: req.user._id,
+      name: txn.category,
+      type: txn.type
+    });
     txn.categoryId = matchedCat ? matchedCat._id : null;
   }
   if (req.body.amount !== undefined) {

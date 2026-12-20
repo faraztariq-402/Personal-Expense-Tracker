@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const category = document.getElementById('budgetCategory').value;
       const amount = parseFloat(document.getElementById('budgetAmount').value);
+      const month = document.getElementById('budgetMonthInput')?.value || '';
 
       if (!category || isNaN(amount) || amount <= 0) {
         showToast('Please enter a valid budget amount', 'error');
@@ -27,9 +28,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        await window.store.saveBudget(category, amount);
+        await window.store.saveBudget(category, amount, month);
         showToast(`Budget limit for ${category} saved (${window.store.formatCurrency(amount)})`, 'success');
         budgetForm.reset();
+        const monthInput = document.getElementById('budgetMonthInput');
+        if (monthInput && month) monthInput.value = month;
         await initBudgetCategoryDropdown();
         await renderBudgetPlanner();
       } catch (err) {
@@ -37,6 +40,18 @@ document.addEventListener('DOMContentLoaded', () => {
       } finally {
         if (submitBtn) submitBtn.disabled = false;
       }
+    });
+  }
+
+  const monthInput = document.getElementById('budgetMonthInput');
+  if (monthInput && !monthInput.value) {
+    monthInput.value = new Date().toISOString().slice(0, 7);
+  }
+
+  const filterMonth = document.getElementById('budgetFilterMonth');
+  if (filterMonth) {
+    filterMonth.addEventListener('change', () => {
+      renderBudgetPlanner();
     });
   }
 
@@ -52,7 +67,7 @@ async function initBudgetCategoryDropdown() {
   try {
     const expenseCategories = await window.store.getCategories('expense');
     select.innerHTML = expenseCategories
-      .map((c) => `<option value="${escapeHTML(c.name)}">${c.icon || ''} ${escapeHTML(c.name)}</option>`)
+      .map((c) => `<option value="${escapeHTML(c.name)}">${escapeHTML(c.icon || '')} ${escapeHTML(c.name)}</option>`)
       .join('');
   } catch (err) {
     showToast(err.message || 'Could not load expense categories', 'error');
@@ -60,9 +75,10 @@ async function initBudgetCategoryDropdown() {
 }
 
 async function renderBudgetPlanner() {
+  const selectedMonth = document.getElementById('budgetFilterMonth')?.value || 'all';
   let analysis;
   try {
-    analysis = await window.store.getBudgetAnalysis();
+    analysis = await window.store.getBudgetAnalysis(selectedMonth);
   } catch (err) {
     showToast(err.message || 'Failed to load budget analysis', 'error');
     return;

@@ -14,21 +14,45 @@ const STORAGE_KEYS = {
   SETTINGS: 'pet_settings'
 };
 
+const PUBLIC_PAGE_SUFFIXES = ['/login.html', '/login', '/register.html', '/register', '/index.html', '/index'];
+
+function isPublicPagePath(pathname) {
+  const normalized = (pathname || '').toLowerCase().replace(/\/+$/, '');
+  return (
+    normalized === '' ||
+    normalized === '/' ||
+    PUBLIC_PAGE_SUFFIXES.some((suffix) => normalized === suffix || normalized.endsWith(suffix))
+  );
+}
+
 class ApiStore {
-  getToken() {
-    return localStorage.getItem(STORAGE_KEYS.TOKEN) || null;
+  getActiveStorage() {
+    if (localStorage.getItem(STORAGE_KEYS.TOKEN)) return localStorage;
+    if (sessionStorage.getItem(STORAGE_KEYS.TOKEN)) return sessionStorage;
+    return localStorage;
   }
 
-  setToken(token) {
+  getToken() {
+    return (
+      localStorage.getItem(STORAGE_KEYS.TOKEN) ||
+      sessionStorage.getItem(STORAGE_KEYS.TOKEN) ||
+      null
+    );
+  }
+
+  setToken(token, remember = true) {
+    localStorage.removeItem(STORAGE_KEYS.TOKEN);
+    sessionStorage.removeItem(STORAGE_KEYS.TOKEN);
     if (token) {
-      localStorage.setItem(STORAGE_KEYS.TOKEN, token);
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.TOKEN);
+      const storage = remember ? localStorage : sessionStorage;
+      storage.setItem(STORAGE_KEYS.TOKEN, token);
     }
   }
 
   getCurrentUser() {
-    const raw = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
+    const raw =
+      localStorage.getItem(STORAGE_KEYS.CURRENT_USER) ||
+      sessionStorage.getItem(STORAGE_KEYS.CURRENT_USER);
     try {
       return raw ? JSON.parse(raw) : null;
     } catch {
@@ -36,14 +60,16 @@ class ApiStore {
     }
   }
 
-  setCurrentUser(user) {
+  setCurrentUser(user, remember) {
+    const useLocal = remember !== undefined ? remember : this.getActiveStorage() === localStorage;
+    localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
+    sessionStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
     if (user) {
-      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
+      const storage = useLocal ? localStorage : sessionStorage;
+      storage.setItem(STORAGE_KEYS.CURRENT_USER, JSON.stringify(user));
       if (user.currency) {
         this.saveSettings({ ...this.getSettings(), currency: user.currency });
       }
-    } else {
-      localStorage.removeItem(STORAGE_KEYS.CURRENT_USER);
     }
   }
 
@@ -84,9 +110,7 @@ class ApiStore {
 
     if (response.status === 401 && auth) {
       this.clearSession();
-      const path = window.location.pathname.toLowerCase().replace(/\/+$/, '');
-      const isPublic = ['/login.html', '/login', '/register.html', '/register', '/index.html', '/index', ''].some((p) => path.endsWith(p));
-      if (!isPublic) {
+      if (!isPublicPagePath(window.location.pathname)) {
         window.location.href = 'login.html';
       }
     }
@@ -101,14 +125,14 @@ class ApiStore {
   // --------------------------------------------------------------------------
   // AUTHENTICATION & PROFILE
   // --------------------------------------------------------------------------
-  async login(email, password) {
+  async login(email, password, remember = true) {
     const res = await this.request('/auth/login', {
       method: 'POST',
       auth: false,
       body: { email, password }
     });
-    this.setToken(res.data.token);
-    this.setCurrentUser(res.data.user);
+    this.setToken(res.data.token, remember);
+    this.setCurrentUser(res.data.user, remember);
     return res.data;
   }
 

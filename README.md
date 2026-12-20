@@ -17,7 +17,7 @@
 | :--- | :---: | :--- |
 | **HTML Structure** | ✅ 100% | Semantic HTML5 (`<header>`, `<nav>`, `<aside>`, `<main>`, `<section>`, `<table>`, `<form>`), accessible aria attributes, clean head metadata. |
 | **CSS / Design** | ✅ 100% | Vanilla CSS design system (`css/style.css`), FinTech color palette, Dark & Light mode toggle, glassmorphic cards, custom pill badges, micro-animations. |
-| **JavaScript** | ✅ 100% | Pure client-side JavaScript (`localStorage` mock database), real-time calculation of balances & budgets, dynamic table filters, Chart.js interactive reports. |
+| **JavaScript** | ✅ 100% | Modular client-side JavaScript connected to the Node.js + Express + MongoDB REST API with JWT authentication, real-time calculation of balances & budgets, dynamic table filters, Chart.js interactive reports. |
 | **Responsive Pages** | ✅ 100% | Fully responsive on Desktop, Tablet, and Mobile devices (`css/responsive.css`) with collapsible mobile navigation sidebar. |
 | **Forms & Validation**| ✅ 100% | Client-side validation for Email format, Password length/matching, required numeric amounts, and dynamic toast feedback alerts. |
 
@@ -92,4 +92,4 @@ PersonalExpenseTracker/
     └── admin.js            # Admin user & audit controls
 ```
 
-> **Zero Backend Requirement**: This project is built 100% on pure static frontend technologies (HTML, CSS, JavaScript). You can open any HTML file directly in Google Chrome, Microsoft Edge, or Mozilla Firefox without needing any server, PHP, Node, or database installation.
+> **Full-Stack Architecture**: The frontend (`index.html`–`admin.html`, `css/`, `js/`) connects to the Node.js + Express + MongoDB REST API in `Backend/` using JWT Bearer authentication. See [Backend/README.md](Backend/README.md) for local setup, seeding, and API tests.

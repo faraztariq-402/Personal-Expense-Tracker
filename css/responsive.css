@@ -1,8 +1,13 @@
 /* Responsive Media Queries */
 
 @media (max-width: 1024px) {
-  .dashboard-grid {
+  .dashboard-grid,
+  .two-col-grid {
     grid-template-columns: 1fr !important;
+  }
+
+  .stat-cards-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
 

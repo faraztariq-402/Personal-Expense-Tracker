@@ -23,16 +23,6 @@ function runExpress(req, res) {
 }
 
 module.exports = async (req, res) => {
-  const origin = req.headers.origin || '*';
-  res.setHeader('Access-Control-Allow-Origin', origin);
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
-
-  if (req.method === 'OPTIONS') {
-    res.statusCode = 204;
-    return res.end();
-  }
-
   if (req.url === '/api/health' || req.url === '/') {
     return runExpress(req, res);
   }
@@ -46,7 +36,7 @@ module.exports = async (req, res) => {
     return res.end(
       JSON.stringify({
         success: false,
-        message: `Database connection failed: ${err.message}`
+        message: 'Database connection failed. Please try again later.'
       })
     );
   }
