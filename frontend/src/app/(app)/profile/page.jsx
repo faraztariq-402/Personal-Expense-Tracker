@@ -7,6 +7,7 @@ import { getInitials } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
 import { ProfileSkeleton } from '@/components/Skeletons';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 export default function ProfilePage() {
   const { user, refreshUser, updateUser } = useAuth();
@@ -15,6 +16,8 @@ export default function ProfilePage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [profileError, setProfileError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -46,10 +49,13 @@ export default function ProfilePage() {
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault();
+    setProfileError('');
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     if (trimmedName.length < 3) {
-      toast.error('Name must be at least 3 characters');
+      const msg = 'Name must be at least 3 characters';
+      setProfileError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -66,7 +72,9 @@ export default function ProfilePage() {
       setCurrency(updated.currency);
       toast.success('Profile and currency preferences updated!');
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Could not update profile'));
+      const message = extractErrorMessage(err, 'Could not update profile');
+      setProfileError(message);
+      toast.error(message);
     } finally {
       setSavingProfile(false);
     }
@@ -74,16 +82,21 @@ export default function ProfilePage() {
 
   const handlePasswordSubmit = async (e) => {
     e.preventDefault();
+    setPasswordError('');
     const cur = currentPassword.trim();
     const next = newPassword.trim();
     const conf = confirmNewPassword.trim();
 
     if (next.length < 6) {
-      toast.error('New password must be at least 6 characters long');
+      const msg = 'New password must be at least 6 characters long';
+      setPasswordError(msg);
+      toast.error(msg);
       return;
     }
     if (next !== conf) {
-      toast.error('New passwords do not match!');
+      const msg = 'New passwords do not match!';
+      setPasswordError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -95,7 +108,9 @@ export default function ProfilePage() {
       setNewPassword('');
       setConfirmNewPassword('');
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to change password'));
+      const message = extractErrorMessage(err, 'Failed to change password');
+      setPasswordError(message);
+      toast.error(message);
     } finally {
       setSavingPassword(false);
     }
@@ -221,6 +236,8 @@ export default function ProfilePage() {
               </div>
 
               <form onSubmit={handleProfileSubmit}>
+                <ErrorAlert message={profileError} onDismiss={() => setProfileError('')} />
+
                 <div className="form-group">
                   <label htmlFor="profName" className="form-label">
                     Full Name
@@ -291,6 +308,8 @@ export default function ProfilePage() {
               </div>
 
               <form onSubmit={handlePasswordSubmit}>
+                <ErrorAlert message={passwordError} onDismiss={() => setPasswordError('')} />
+
                 <div className="form-group">
                   <label htmlFor="currentPassword" className="form-label">
                     Current Password

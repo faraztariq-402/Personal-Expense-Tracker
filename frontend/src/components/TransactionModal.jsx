@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTransactionModal } from '@/context/TransactionModalContext';
 import { Spinner } from '@/components/Spinner';
 import { Skeleton } from '@/components/Skeletons';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 export function TransactionModal() {
   const { isOpen, editingTransaction, closeModal, notifyDataChanged } = useTransactionModal();
@@ -16,6 +17,7 @@ export function TransactionModal() {
   const [categories, setCategories] = useState([]);
   const [loadingCats, setLoadingCats] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const [type, setType] = useState('expense');
   const [category, setCategory] = useState('');
@@ -28,6 +30,7 @@ export function TransactionModal() {
 
     let active = true;
     setLoadingCats(true);
+    setFormError('');
 
     categoryApi
       .list()
@@ -98,6 +101,7 @@ export function TransactionModal() {
       return;
     }
 
+    setFormError('');
     setSubmitting(true);
     try {
       const payload = {
@@ -118,7 +122,9 @@ export function TransactionModal() {
       closeModal();
       notifyDataChanged();
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to save transaction'));
+      const message = extractErrorMessage(err, 'Failed to save transaction');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -153,6 +159,8 @@ export function TransactionModal() {
         </div>
 
         <form onSubmit={handleSubmit}>
+          <ErrorAlert message={formError} onDismiss={() => setFormError('')} />
+
           <div className="form-group">
             <label htmlFor="txnType" className="form-label">
               Transaction Type

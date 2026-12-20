@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { extractErrorMessage } from '@/lib/api';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -21,6 +22,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [termsAccepted, setTermsAccepted] = useState(true);
+  const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const [errors, setErrors] = useState({
@@ -32,6 +34,7 @@ export default function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     const nameVal = name.trim();
     const emailVal = email.trim();
     const passVal = password.trim();
@@ -46,7 +49,9 @@ export default function RegisterPage() {
     setErrors(nextErrors);
 
     if (!termsAccepted) {
-      toast.error('Please agree to the Terms of Service & Privacy Policy.');
+      const msg = 'Please agree to the Terms of Service & Privacy Policy.';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -58,7 +63,9 @@ export default function RegisterPage() {
       toast.success('Account created successfully! Welcome aboard.');
       router.push('/dashboard');
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Could not create account.'));
+      const message = extractErrorMessage(err, 'Could not create account.');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -97,6 +104,8 @@ export default function RegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
+          <ErrorAlert message={formError} onDismiss={() => setFormError('')} />
+
           <div className={`form-group ${errors.name ? 'has-error' : ''}`}>
             <label htmlFor="regName" className="form-label">
               Full Name

@@ -68,9 +68,18 @@ export function extractErrorMessage(err, fallback = 'Something went wrong') {
     if (!err.response) {
       return 'Cannot connect to server. Please check your internet connection or API URL.';
     }
-    return err.response.data?.message || `Request failed (${err.response.status})`;
+    const serverMessage =
+      err.response.data?.message ||
+      err.response.data?.errors?.[0]?.message ||
+      err.response.data?.error;
+    if (serverMessage) return serverMessage;
+    if (err.response.status === 401) return 'Invalid email or password.';
+    if (err.response.status === 403) return 'You do not have permission to perform this action.';
+    if (err.response.status === 404) return 'Requested resource was not found.';
+    if (err.response.status >= 500) return 'Server error. Please try again in a moment.';
+    return `Request failed (${err.response.status})`;
   }
-  if (err instanceof Error) return err.message;
+  if (err instanceof Error && err.message) return err.message;
   return fallback;
 }
 

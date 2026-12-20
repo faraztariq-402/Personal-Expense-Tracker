@@ -12,9 +12,10 @@ export function Providers({ children }) {
         <TransactionModalProvider>
           {children}
           <Toaster
-            position="bottom-right"
+            position="top-right"
+            containerStyle={{ zIndex: 99999 }}
             toastOptions={{
-              duration: 3000,
+              duration: 4500,
               style: {
                 background: 'var(--bg-card)',
                 color: 'var(--text-main)',

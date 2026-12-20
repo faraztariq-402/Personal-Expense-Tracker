@@ -8,6 +8,7 @@ import { useAuth } from '@/context/AuthContext';
 import { useTransactionModal } from '@/context/TransactionModalContext';
 import { BudgetGaugeSkeleton, Skeleton, TableRowsSkeleton } from '@/components/Skeletons';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 export default function BudgetPage() {
   const { currency } = useAuth();
@@ -30,6 +31,7 @@ export default function BudgetPage() {
   const [budgetAmount, setBudgetAmount] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
   const [deletingId, setDeletingId] = useState(null);
 
   const loadCategories = useCallback(async () => {
@@ -68,9 +70,12 @@ export default function BudgetPage() {
 
   const handleSaveBudget = async (e) => {
     e.preventDefault();
+    setFormError('');
     const numericAmount = parseFloat(budgetAmount);
     if (!selectedCategory || Number.isNaN(numericAmount) || numericAmount <= 0) {
-      toast.error('Please enter a valid budget amount');
+      const msg = 'Please enter a valid budget amount';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -87,7 +92,9 @@ export default function BudgetPage() {
       setBudgetAmount('');
       await loadAnalysis(filterMonth, true);
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to save budget'));
+      const message = extractErrorMessage(err, 'Failed to save budget');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -155,6 +162,8 @@ export default function BudgetPage() {
           </div>
 
           <form onSubmit={handleSaveBudget}>
+            <ErrorAlert message={formError} onDismiss={() => setFormError('')} />
+
             <div className="form-group">
               <label htmlFor="budgetCategory" className="form-label">
                 Category

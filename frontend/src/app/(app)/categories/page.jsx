@@ -6,6 +6,7 @@ import { categoryApi, extractErrorMessage } from '@/lib/api';
 import { sanitizeHexColor } from '@/lib/format';
 import { CategoryGridSkeleton } from '@/components/Skeletons';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 const EMOJI_OPTIONS = [
   { value: '🍔', label: '🍔 Food & Dining' },
@@ -41,6 +42,7 @@ export default function CategoriesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
 
   const [name, setName] = useState('');
   const [type, setType] = useState('expense');
@@ -63,6 +65,7 @@ export default function CategoriesPage() {
   }, [loadCategories]);
 
   const openModal = (cat = null) => {
+    setFormError('');
     setEditingCat(cat);
     if (cat) {
       setName(cat.name);
@@ -85,9 +88,12 @@ export default function CategoriesPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     const trimmed = name.trim();
     if (!trimmed) {
-      toast.error('Please enter category name');
+      const msg = 'Please enter category name';
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -103,7 +109,9 @@ export default function CategoriesPage() {
       closeModal();
       await loadCategories();
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Failed to save category'));
+      const message = extractErrorMessage(err, 'Failed to save category');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -255,6 +263,8 @@ export default function CategoriesPage() {
           </div>
 
           <form onSubmit={handleSubmit}>
+            <ErrorAlert message={formError} onDismiss={() => setFormError('')} />
+
             <div className="form-group">
               <label htmlFor="catName" className="form-label">
                 Category Name

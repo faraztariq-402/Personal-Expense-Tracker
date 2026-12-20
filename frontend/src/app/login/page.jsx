@@ -9,6 +9,7 @@ import { useAuth } from '@/context/AuthContext';
 import { extractErrorMessage } from '@/lib/api';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -21,6 +22,7 @@ export default function LoginPage() {
   const [rememberMe, setRememberMe] = useState(true);
   const [emailError, setEmailError] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
+  const [formError, setFormError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const fillDemoUser = () => {
@@ -28,6 +30,7 @@ export default function LoginPage() {
     setPassword('password123');
     setEmailError(false);
     setPasswordError(false);
+    setFormError('');
     toast('Loaded demo Student/User credentials', { icon: 'ℹ️' });
   };
 
@@ -36,11 +39,13 @@ export default function LoginPage() {
     setPassword('adminpassword');
     setEmailError(false);
     setPasswordError(false);
+    setFormError('');
     toast('Loaded demo Admin credentials', { icon: 'ℹ️' });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setFormError('');
     const emailVal = email.trim();
     const passVal = password.trim();
 
@@ -56,7 +61,9 @@ export default function LoginPage() {
       toast.success(`Welcome back, ${user.name}!`);
       router.push(user.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Invalid email or password.'));
+      const message = extractErrorMessage(err, 'Invalid email or password.');
+      setFormError(message);
+      toast.error(message);
     } finally {
       setSubmitting(false);
     }
@@ -95,6 +102,8 @@ export default function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} noValidate>
+          <ErrorAlert message={formError} onDismiss={() => setFormError('')} />
+
           <div className={`form-group ${emailError ? 'has-error' : ''}`}>
             <label htmlFor="loginEmail" className="form-label">
               Email Address
@@ -105,7 +114,10 @@ export default function LoginPage() {
               className="form-control"
               placeholder="name@example.com"
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (formError) setFormError('');
+              }}
               required
             />
             <span className="form-error">Please enter a valid email address</span>
@@ -134,7 +146,10 @@ export default function LoginPage() {
               className="form-control"
               placeholder="••••••••"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (formError) setFormError('');
+              }}
               required
             />
             <span className="form-error">Password must be at least 6 characters</span>

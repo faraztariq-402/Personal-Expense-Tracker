@@ -11,6 +11,7 @@ import { useAuth } from '@/context/AuthContext';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { StatCardsSkeleton, TableRowsSkeleton } from '@/components/Skeletons';
 import { Spinner } from '@/components/Spinner';
+import { ErrorAlert } from '@/components/ErrorAlert';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -41,6 +42,7 @@ export default function AdminPage() {
   // Add User Modal state
   const [addUserOpen, setAddUserOpen] = useState(false);
   const [creatingUser, setCreatingUser] = useState(false);
+  const [userFormError, setUserFormError] = useState('');
   const [newName, setNewName] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newRole, setNewRole] = useState('user');
@@ -129,8 +131,11 @@ export default function AdminPage() {
 
   const handleCreateUser = async (e) => {
     e.preventDefault();
+    setUserFormError('');
     if (!newName.trim() || !newEmail.trim()) {
-      toast.error('Please enter both name and email');
+      const msg = 'Please enter both name and email';
+      setUserFormError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -150,7 +155,9 @@ export default function AdminPage() {
       setNewPassword('password123');
       await Promise.all([loadOverview(), loadUsers()]);
     } catch (err) {
-      toast.error(extractErrorMessage(err, 'Could not create user'));
+      const message = extractErrorMessage(err, 'Could not create user');
+      setUserFormError(message);
+      toast.error(message);
     } finally {
       setCreatingUser(false);
     }
@@ -712,6 +719,8 @@ export default function AdminPage() {
           </div>
 
           <form onSubmit={handleCreateUser}>
+            <ErrorAlert message={userFormError} onDismiss={() => setUserFormError('')} />
+
             <div className="form-group">
               <label htmlFor="admUserName" className="form-label">
                 Full Name

@@ -13,6 +13,13 @@ function errorHandler(err, _req, res, _next) {
     });
   }
 
+  if (err.type === 'entity.parse.failed') {
+    return sendError(res, {
+      statusCode: 400,
+      message: 'Invalid JSON payload in request body'
+    });
+  }
+
   if (err.name === 'ValidationError') {
     const errors = Object.values(err.errors).map((e) => ({
       field: e.path,
